@@ -32,8 +32,11 @@ class ApiExceptionHandlerTest {
     @ParameterizedTest
     @MethodSource("conflicts")
     void mapsConflictExceptions(Exception exception) {
+        // Given
         ResponseEntity<ProblemDetail> response = handler.handleConflict(exception, request);
 
+        // When
+        // Then
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("Conflict", response.getBody().getTitle());
@@ -52,6 +55,7 @@ class ApiExceptionHandlerTest {
 
     @Test
     void mapsNotFoundAndBadRequest() {
+        // Given
         ResponseEntity<ProblemDetail> notFound = handler.handleNotFound(
                 new EntityNotFoundException("Customer '1' was not found."),
                 request);
@@ -59,6 +63,8 @@ class ApiExceptionHandlerTest {
                 new InvalidArgumentException("Bad identifier"),
                 request);
 
+        // When
+        // Then
         assertEquals(HttpStatus.NOT_FOUND, notFound.getStatusCode());
         assertEquals(HttpStatus.BAD_REQUEST, badRequest.getStatusCode());
         assertSafe(notFound.getBody());
@@ -67,6 +73,7 @@ class ApiExceptionHandlerTest {
 
     @Test
     void mapsDataIntegrityAndUnexpectedErrorsSafely() {
+        // Given
         ResponseEntity<ProblemDetail> integrity = handler.handleDataIntegrityViolation(
                 new DataIntegrityViolationException("SELECT * FROM secret_table"),
                 request);
@@ -74,6 +81,8 @@ class ApiExceptionHandlerTest {
                 new IllegalStateException("SELECT * FROM secret_table"),
                 request);
 
+        // When
+        // Then
         assertEquals(HttpStatus.CONFLICT, integrity.getStatusCode());
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, unexpected.getStatusCode());
         assertFalse(integrity.getBody().toString().contains("SELECT"));

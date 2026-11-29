@@ -42,9 +42,9 @@ class PriceCalculatorTest {
         // Given
         PriceCalculator calculator = new PriceCalculator(List.of(), new BigDecimal("50.00"));
 
-        // When
         BigDecimal price = calculator.calculateBasePrice(order);
 
+        // When
         // Then
         assertEquals(new BigDecimal("0.00"), price);
     }
@@ -56,9 +56,9 @@ class PriceCalculatorTest {
         BigDecimal minimumPrice = new BigDecimal("50.00");
         PriceCalculator calculator = new PriceCalculator(List.of(), minimumPrice);
 
-        // When
         BigDecimal price = calculator.calculateFinalPrice(order);
 
+        // When
         // Then
         assertEquals(minimumPrice, price);
     }
@@ -72,9 +72,9 @@ class PriceCalculatorTest {
                 List.of(new PercentageDiscountRule(new BigDecimal("10")), new TaxRule()),
                 BigDecimal.ZERO);
 
-        // When
         BigDecimal price = calculator.calculateFinalPrice(order);
 
+        // When
         // Then
         assertEquals(new BigDecimal("148.50"), price);
     }
@@ -91,10 +91,10 @@ class PriceCalculatorTest {
                 List.of(new AddAmountRule(), new MultiplyRule()),
                 BigDecimal.ZERO);
 
-        // When
         BigDecimal firstResult = multiplyThenAdd.calculateFinalPrice(order);
         BigDecimal secondResult = addThenMultiply.calculateFinalPrice(order);
 
+        // When
         // Then
         assertEquals(new BigDecimal("301.00"), firstResult);
         assertEquals(new BigDecimal("302.00"), secondResult);
@@ -132,9 +132,9 @@ class PriceCalculatorTest {
         }
         PriceCalculator calculator = new PriceCalculator(List.of(), BigDecimal.ZERO);
 
-        // When
         BigDecimal price = calculator.calculateBasePrice(order);
 
+        // When
         // Then
         assertEquals(new BigDecimal(expected), price);
     }
@@ -146,9 +146,9 @@ class PriceCalculatorTest {
         addWork("40.00", "12.00");
         PriceCalculator calculator = new PriceCalculator(List.of(), BigDecimal.ZERO);
 
-        // When
         BigDecimal price = calculator.calculateFinalPrice(order);
 
+        // When
         // Then
         assertEquals(new BigDecimal("52.00"), price);
     }
@@ -164,9 +164,9 @@ class PriceCalculatorTest {
                         List.of(new UrgentSurchargeRule(AppConstants.URGENT_LABOR_SURCHARGE_FACTOR)),
                         BigDecimal.ZERO);
 
-        // When
         BigDecimal price = calculator.calculateFinalPrice(order);
 
+        // When
         // Then
         assertEquals(new BigDecimal("160.00"), price);
     }
@@ -183,9 +183,9 @@ class PriceCalculatorTest {
         addWork(amount, "0.00");
         PriceCalculator calculator = new PriceCalculator(List.of(), new BigDecimal("50.00"));
 
-        // When
         BigDecimal price = calculator.calculateFinalPrice(order);
 
+        // When
         // Then
         assertEquals(new BigDecimal(expected), price);
     }
@@ -197,9 +197,9 @@ class PriceCalculatorTest {
         addWork("1.005", "0.00");
         PriceCalculator calculator = new PriceCalculator(List.of(), BigDecimal.ZERO);
 
-        // When
         BigDecimal price = calculator.calculateFinalPrice(order);
 
+        // When
         // Then
         assertEquals(new BigDecimal("1.01"), price);
     }

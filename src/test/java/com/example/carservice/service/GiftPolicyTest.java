@@ -46,9 +46,9 @@ class GiftPolicyTest {
         // Given
         addParts(parts);
 
-        // When
         Optional<Gift> gift = giftPolicy.createPresent(order).getGift();
 
+        // When
         // Then
         assertEquals(expectedGift, gift.map(Gift::getName).orElse(NO_GIFT));
     }
@@ -59,9 +59,9 @@ class GiftPolicyTest {
         // Given
         addParts("0.00");
 
-        // When
         Present present = giftPolicy.createPresent(order);
 
+        // When
         // Then
         assertEquals(0, present.getPartsTotal().compareTo(BigDecimal.ZERO));
         assertEquals(NO_GIFT, present.getGift().map(Gift::getName).orElse(NO_GIFT));

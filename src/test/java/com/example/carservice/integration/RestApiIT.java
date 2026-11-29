@@ -66,7 +66,9 @@ class RestApiIT extends IntegrationTest {
 
     @Test
     void completeOperationPersistsFixedCompletionAndPrice() throws Exception {
+        // Given
         Fixture fixture = registerFixture("COMPLETE-VIN");
+        // When
         Mechanic generalMechanic = registrationService.registerMechanic(
                 new Mechanic(UUID.randomUUID(), "General mechanic", MechanicSpecialization.GENERAL));
         repairOrderService.createOrder(fixture.orderId(), fixture.vin());
@@ -84,6 +86,7 @@ class RestApiIT extends IntegrationTest {
                 .andExpect(status().isOk());
 
         RepairOrder order = repairOrderRepository.findById(fixture.orderId()).orElseThrow();
+        // Then
         assertEquals(OrderStatus.COMPLETED, order.getStatus());
         assertEquals(FIXED_INSTANT, order.getCompletedAt());
         assertEquals(0, new BigDecimal("390.00").compareTo(order.getFinalPrice()));
@@ -96,7 +99,9 @@ class RestApiIT extends IntegrationTest {
 
     @Test
     void incompatibleBatchIsConflictAndSavesZeroWorks() throws Exception {
+        // Given
         Fixture fixture = registerFixture("BATCH-VIN");
+        // When
         repairOrderService.createOrder(fixture.orderId(), fixture.vin());
         repairOrderService.addWork(fixture.orderId(),
                 new ServiceWork("Initial engine work", BigDecimal.ZERO, BigDecimal.ONE, MechanicSpecialization.ENGINE));
@@ -117,6 +122,7 @@ class RestApiIT extends IntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value("Conflict"));
 
+        // Then
         assertEquals(1, jdbcTemplate.queryForObject(
                 "select count(*) from service_works where order_id = ?",
                 Integer.class,
@@ -126,14 +132,17 @@ class RestApiIT extends IntegrationTest {
 
     @Test
     void rejectedLifecycleOperationsLeaveDatabaseUnchanged() throws Exception {
+        // Given
         Customer customer = registerCustomer("Rejected");
         Car car = registerCar("REJECT-VIN", customer);
         UUID emptyOrderId = UUID.randomUUID();
+        // When
         repairOrderService.createOrder(emptyOrderId, car.getVin());
 
         mockMvc.perform(post("/api/orders/{id}/approve", emptyOrderId))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value("Conflict"));
+        // Then
         assertEquals(OrderStatus.CREATED,
                 repairOrderRepository.findById(emptyOrderId).orElseThrow().getStatus());
 
@@ -196,9 +205,11 @@ class RestApiIT extends IntegrationTest {
 
     @Test
     void duplicateVinReturns409AndLeavesOneCarRow() throws Exception {
+        // Given
         Customer customer = registerCustomer("Duplicate");
         registerCar("DUPLICATE-VIN", customer);
 
+        // When
         mockMvc.perform(post("/api/cars")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -207,6 +218,7 @@ class RestApiIT extends IntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").exists());
 
+        // Then
         assertEquals(1, jdbcTemplate.queryForObject(
                 "select count(*) from cars where vin = 'DUPLICATE-VIN'",
                 Integer.class));
@@ -214,9 +226,11 @@ class RestApiIT extends IntegrationTest {
 
     @Test
     void carGetWorksWithOpenInViewFalseAndValidationAndUnknownPaths() throws Exception {
+        // Given
         Customer customer = registerCustomer("Open View");
         registerCar("OPEN-VIEW-VIN", customer);
 
+        // When
         mockMvc.perform(get("/api/cars/{vin}", "OPEN-VIEW-VIN"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ownerId").value(customer.getId().toString()));
@@ -227,6 +241,7 @@ class RestApiIT extends IntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors").isArray())
                 .andExpect(jsonPath("$.errors[0].field").exists());
+        // Then
         assertEquals(1, customerRepository.count());
 
         mockMvc.perform(get("/api/orders/{id}",
@@ -237,10 +252,13 @@ class RestApiIT extends IntegrationTest {
 
     @Test
     void paginationWorksWithFilterSortClampingAndFetchGraph() throws Exception {
+        // Given
         Customer customer = registerCustomer("Pagination");
         Car car = registerCar("PAGINATION-VIN", customer);
         for (int index = 0; index < 55; index++) {
             UUID orderId = UUID.randomUUID();
+        // When
+        // Then
             repairOrderService.createOrder(orderId, car.getVin());
             repairOrderService.addWork(orderId,
                     new ServiceWork("Work " + index, BigDecimal.ZERO, BigDecimal.ONE,

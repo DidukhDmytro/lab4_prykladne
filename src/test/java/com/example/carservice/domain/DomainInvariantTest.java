@@ -50,7 +50,6 @@ class DomainInvariantTest {
         String blankName = " ";
         String blankPhone = " ";
 
-        // When
         ExecutableCalls invalidCustomers = new ExecutableCalls();
         invalidCustomers.add(() -> new Customer(null, CUSTOMER_NAME, PHONE_NUMBER));
         invalidCustomers.add(() -> new Customer(CUSTOMER_ID, null, PHONE_NUMBER));
@@ -58,6 +57,7 @@ class DomainInvariantTest {
         invalidCustomers.add(() -> new Customer(CUSTOMER_ID, CUSTOMER_NAME, null));
         invalidCustomers.add(() -> new Customer(CUSTOMER_ID, CUSTOMER_NAME, blankPhone));
 
+        // When
         // Then
         invalidCustomers.assertEachThrowsInvalidArgument();
     }
@@ -68,12 +68,12 @@ class DomainInvariantTest {
         // Given
         String blankVin = " ";
 
-        // When
         ExecutableCalls invalidCars = new ExecutableCalls();
         invalidCars.add(() -> new Car(null, "Test", "Model", 2020, customer));
         invalidCars.add(() -> new Car(blankVin, "Test", "Model", 2020, customer));
         invalidCars.add(() -> new Car(VIN, "Test", "Model", 2020, null));
 
+        // When
         // Then
         invalidCars.assertEachThrowsInvalidArgument();
     }
@@ -84,7 +84,6 @@ class DomainInvariantTest {
         // Given
         String blankName = " ";
 
-        // When
         ExecutableCalls invalidMechanics = new ExecutableCalls();
         invalidMechanics.add(() ->
                 new Mechanic(null, CUSTOMER_NAME, MechanicSpecialization.GENERAL));
@@ -95,6 +94,7 @@ class DomainInvariantTest {
         invalidMechanics.add(() ->
                 new Mechanic(UUID.randomUUID(), CUSTOMER_NAME, null));
 
+        // When
         // Then
         invalidMechanics.assertEachThrowsInvalidArgument();
     }
@@ -103,11 +103,11 @@ class DomainInvariantTest {
     @DisplayName("Validates repair order constructor arguments")
     void validatesRepairOrderConstructor() {
         // Given
-        // When
         ExecutableCalls invalidOrders = new ExecutableCalls();
         invalidOrders.add(() -> new RepairOrder(null, car));
         invalidOrders.add(() -> new RepairOrder(UUID.randomUUID(), null));
 
+        // When
         // Then
         invalidOrders.assertEachThrowsInvalidArgument();
     }
@@ -118,10 +118,10 @@ class DomainInvariantTest {
         // Given
         BigDecimal zeroCost = BigDecimal.ZERO;
 
-        // When
         Runnable constructZeroCostWork = () ->
                 new ServiceWork(WORK_DESCRIPTION, zeroCost, zeroCost, MechanicSpecialization.GENERAL);
 
+        // When
         // Then
         assertDoesNotThrow(constructZeroCostWork::run);
     }
@@ -132,9 +132,9 @@ class DomainInvariantTest {
         // Given
         RepairOrder order = new RepairOrder(UUID.randomUUID(), car);
 
-        // When
         Runnable addNullWork = () -> order.addWork(null);
 
+        // When
         // Then
         assertThrows(InvalidArgumentException.class, addNullWork::run);
     }
@@ -145,9 +145,9 @@ class DomainInvariantTest {
         // Given
         RepairOrder order = new RepairOrder(UUID.randomUUID(), car);
 
-        // When
         Runnable assignNullMechanic = () -> order.assignMechanic(null);
 
+        // When
         // Then
         assertThrows(InvalidArgumentException.class, assignNullMechanic::run);
     }
@@ -162,11 +162,11 @@ class DomainInvariantTest {
         ServiceWork incompatibleWork = createWork(MechanicSpecialization.BRAKES);
         order.assignMechanic(mechanic);
 
-        // When
         Runnable addIncompatibleWork = () -> order.addWork(incompatibleWork);
 
-        // Then
+        // When
         assertThrows(MechanicNotCompatibleException.class, addIncompatibleWork::run);
+        // Then
         assertTrue(order.getWorks().isEmpty());
     }
 
@@ -188,9 +188,9 @@ class DomainInvariantTest {
         ServiceWork compatibleWork = createWork(workSpecialization);
         order.assignMechanic(mechanic);
 
-        // When
         order.addWork(compatibleWork);
 
+        // When
         // Then
         assertEquals(1, order.getWorks().size());
         assertEquals(compatibleWork, order.getWorks().get(0));
@@ -202,7 +202,6 @@ class DomainInvariantTest {
         // Given
         BigDecimal negativeCost = new BigDecimal("-0.01");
 
-        // When
         ExecutableCalls invalidWorks = new ExecutableCalls();
         invalidWorks.add(() ->
                 new ServiceWork(WORK_DESCRIPTION, null, BigDecimal.ZERO, MechanicSpecialization.GENERAL));
@@ -217,6 +216,7 @@ class DomainInvariantTest {
         invalidWorks.add(() ->
                 new ServiceWork(WORK_DESCRIPTION, BigDecimal.ZERO, BigDecimal.ZERO, null));
 
+        // When
         // Then
         invalidWorks.assertEachThrowsInvalidArgument();
     }
@@ -241,9 +241,9 @@ class DomainInvariantTest {
         work.complete();
         order.complete(COMPLETION_PRICE, COMPLETION_TIME);
 
-        // When
         Runnable changePriority = () -> order.changePriority(OrderPriority.URGENT);
 
+        // When
         // Then
         assertThrows(
                 OrderModificationNotAllowedException.class,
@@ -257,9 +257,9 @@ class DomainInvariantTest {
         RepairOrder order = createOrderInStatus(OrderStatus.IN_PROGRESS);
         ServiceWork work = order.getWorks().get(0);
 
-        // When
         order.completeWork(0);
 
+        // When
         // Then
         assertEquals(WorkStatus.COMPLETED, work.getStatus());
     }
@@ -277,9 +277,9 @@ class DomainInvariantTest {
                         ? OrderModificationNotAllowedException.class
                         : InvalidStateTransitionException.class;
 
-        // When
         Runnable completeWork = () -> order.completeWork(0);
 
+        // When
         // Then
         assertThrows(expectedExceptionType, completeWork::run);
     }
@@ -292,8 +292,8 @@ class DomainInvariantTest {
         RepairOrder order = createOrderInStatus(OrderStatus.IN_PROGRESS);
         Runnable completeWork = () -> order.completeWork(workIndex);
 
-        // When
         InvalidArgumentException exception =
+        // When
                 assertThrows(InvalidArgumentException.class, completeWork::run);
 
         // Then
@@ -307,9 +307,9 @@ class DomainInvariantTest {
         RepairOrder order = createOrderInStatus(OrderStatus.IN_PROGRESS);
         order.completeWork(0);
 
-        // When
         order.complete(COMPLETION_PRICE, COMPLETION_TIME);
 
+        // When
         // Then
         assertEquals(OrderStatus.COMPLETED, order.getStatus());
         assertEquals(COMPLETION_PRICE, order.getFinalPrice());
@@ -323,7 +323,8 @@ class DomainInvariantTest {
         RepairOrder order = createOrderInStatus(OrderStatus.IN_PROGRESS);
         order.completeWork(0);
 
-        // When / Then
+        // When
+        // Then
         assertDoesNotThrow(order::ensureCanComplete);
     }
 
@@ -336,8 +337,8 @@ class DomainInvariantTest {
         // Given
         RepairOrder order = createOrderInStatus(status);
 
-        // When
         InvalidStateTransitionException exception =
+        // When
                 assertThrows(InvalidStateTransitionException.class, order::ensureCanComplete);
 
         // Then
@@ -350,8 +351,8 @@ class DomainInvariantTest {
         // Given
         RepairOrder order = createOrderInStatus(OrderStatus.IN_PROGRESS);
 
-        // When
         InvalidStateTransitionException exception =
+        // When
                 assertThrows(InvalidStateTransitionException.class, order::ensureCanComplete);
 
         // Then
@@ -365,11 +366,11 @@ class DomainInvariantTest {
         RepairOrder order = createOrderInStatus(OrderStatus.IN_PROGRESS);
         order.completeWork(0);
 
-        // When
         Runnable completeWithoutPrice = () -> order.complete(null, COMPLETION_TIME);
 
-        // Then
+        // When
         assertThrows(InvalidArgumentException.class, completeWithoutPrice::run);
+        // Then
         assertEquals(OrderStatus.IN_PROGRESS, order.getStatus());
     }
 

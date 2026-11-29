@@ -18,10 +18,13 @@ class PaginationLogicTest {
 
     @Test
     void clampsLargePageSizeAndAddsIdTieBreaker() {
+        // Given
         Pageable pageable = resolver.resolve(
                 PageRequest.of(0, ApiMessages.MAX_PAGE_SIZE + 1, Sort.by(ApiMessages.ORDER_STATUS).descending()),
                 null);
 
+        // When
+        // Then
         assertThat(pageable.getPageSize()).isEqualTo(ApiMessages.MAX_PAGE_SIZE);
         assertThat(pageable.getSort().toList()).containsExactly(
                 Sort.Order.desc(ApiMessages.ORDER_STATUS),
@@ -30,23 +33,32 @@ class PaginationLogicTest {
 
     @Test
     void defaultsUnsortedPageToIdAscending() {
+        // Given
         Pageable pageable = resolver.resolve(PageRequest.of(0, ApiMessages.DEFAULT_PAGE_SIZE), null);
 
+        // When
+        // Then
         assertThat(pageable.getSort().toList()).containsExactly(Sort.Order.asc(ApiMessages.ORDER_ID));
     }
 
     @Test
     void doesNotDuplicateRequestedIdSort() {
+        // Given
         Pageable pageable = resolver.resolve(
                 PageRequest.of(0, ApiMessages.DEFAULT_PAGE_SIZE, Sort.by(ApiMessages.ORDER_ID).descending()),
                 null);
 
+        // When
+        // Then
         assertThat(pageable.getSort().toList()).containsExactly(Sort.Order.desc(ApiMessages.ORDER_ID));
     }
 
     @ParameterizedTest
     @MethodSource("invalidPageableRequests")
     void rejectsNegativePageAndNonWhitelistedSort(Pageable pageable, Integer requestedPage) {
+        // When
+        // Then
+        // Given
         assertThatThrownBy(() -> resolver.resolve(pageable, requestedPage))
                 .isInstanceOf(InvalidArgumentException.class);
     }

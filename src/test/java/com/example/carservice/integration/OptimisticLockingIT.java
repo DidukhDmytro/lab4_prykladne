@@ -82,12 +82,12 @@ class OptimisticLockingIT extends IntegrationTest {
         createOrder();
         ExecutorService executor = Executors.newFixedThreadPool(COMPETING_TRANSACTION_COUNT);
         try {
+        // When
+        // Then
             assertEquals(INITIAL_VERSION, repairOrderRepository.findById(ORDER_ID).orElseThrow().getVersion());
 
-            // When
             RuntimeException failure = runCompetingPriorityChanges(executor);
 
-            // Then
             assertTrue(
                     failure instanceof ObjectOptimisticLockingFailureException,
                     describeFailure(failure));
@@ -111,12 +111,12 @@ class OptimisticLockingIT extends IntegrationTest {
                     conflict instanceof ObjectOptimisticLockingFailureException,
                     describeFailure(conflict));
 
-            // When
+        // When
             RepairOrder reloadedOrder = repairOrderService.findOrder(ORDER_ID).orElseThrow();
+        // Then
             assertNotNull(reloadedOrder.getVersion());
             repairOrderService.changePriority(ORDER_ID, OrderPriority.NORMAL);
 
-            // Then
             RepairOrder persistedOrder = repairOrderRepository.findById(ORDER_ID).orElseThrow();
             assertEquals(OrderPriority.NORMAL, persistedOrder.getPriority());
             assertEquals(EXPECTED_VERSION_AFTER_RETRY, persistedOrder.getVersion());
@@ -130,6 +130,7 @@ class OptimisticLockingIT extends IntegrationTest {
     void rejectsConcurrentAssignmentsToSameMechanic() {
         // Given
         registerCustomerAndCar();
+        // When
         registrationService.registerMechanic(new Mechanic(
                 MECHANIC_ID,
                 MECHANIC_NAME,
@@ -148,13 +149,12 @@ class OptimisticLockingIT extends IntegrationTest {
                     assignmentsStart,
                     executor);
 
-            // When
             assignmentsStart.countDown();
             RuntimeException firstFailure = awaitResult(firstAssignment);
             RuntimeException secondFailure = awaitResult(secondAssignment);
 
-            // Then
             int committedAssignments = (firstFailure == null ? 1 : 0) + (secondFailure == null ? 1 : 0);
+        // Then
             assertEquals(EXPECTED_COMMITTED_ASSIGNMENT_COUNT, committedAssignments);
 
             int failedAssignments = (firstFailure == null ? 0 : 1) + (secondFailure == null ? 0 : 1);

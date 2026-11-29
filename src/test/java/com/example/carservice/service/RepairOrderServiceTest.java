@@ -123,9 +123,9 @@ class RepairOrderServiceTest {
             when(pricingPolicy.calculateFinalPrice(order)).thenReturn(BigDecimal.ZERO);
         }
 
-        // When
         perform(operation);
 
+        // When
         // Then
         assertEquals(expected, order.getStatus());
         if ("COMPLETE".equals(operation)) {
@@ -168,13 +168,13 @@ class RepairOrderServiceTest {
         // Given
         prepareFor(initial, operation);
 
-        // When
         Runnable forbiddenOperation = () -> perform(operation);
 
-        // Then
         if ("CHANGE_PRIORITY".equals(operation)) {
+        // When
             assertThrows(OrderModificationNotAllowedException.class, forbiddenOperation::run);
         } else {
+        // Then
             assertThrows(InvalidStateTransitionException.class, forbiddenOperation::run);
         }
         if ("COMPLETE".equals(operation)) {
@@ -193,11 +193,11 @@ class RepairOrderServiceTest {
         order.assignMechanic(mechanic);
         order.startProgress();
 
-        // When
         Runnable completeOrder = () -> service.complete(ORDER_ID);
 
-        // Then
+        // When
         assertThrows(InvalidStateTransitionException.class, completeOrder::run);
+        // Then
         verify(pricingPolicy, never()).calculateFinalPrice(any());
     }
 
@@ -214,11 +214,11 @@ class RepairOrderServiceTest {
         order.completeWork(FIRST_WORK_INDEX);
         when(pricingPolicy.calculateFinalPrice(order)).thenThrow(new IllegalStateException());
 
-        // When
         Runnable completeOrder = () -> service.complete(ORDER_ID);
 
-        // Then
+        // When
         assertThrows(IllegalStateException.class, completeOrder::run);
+        // Then
         assertEquals(OrderStatus.IN_PROGRESS, order.getStatus());
         assertTrue(mechanic.isBusy());
         verify(repairOrderRepository, never()).save(any());
@@ -262,11 +262,11 @@ class RepairOrderServiceTest {
                 MechanicSpecialization.BRAKES);
         List<ServiceWork> works = List.of(work, incompatibleWork);
 
-        // When
         Runnable addInvalidBatch = () -> service.addWorks(ORDER_ID, works);
 
-        // Then
+        // When
         assertThrows(MechanicNotCompatibleException.class, addInvalidBatch::run);
+        // Then
         verify(repairOrderRepository, never()).save(any());
     }
 
@@ -277,12 +277,12 @@ class RepairOrderServiceTest {
         List<ServiceWork> nullWorks = null;
         List<ServiceWork> emptyWorks = List.of();
 
-        // When
         Runnable addNullBatch = () -> service.addWorks(ORDER_ID, nullWorks);
         Runnable addEmptyBatch = () -> service.addWorks(ORDER_ID, emptyWorks);
 
-        // Then
+        // When
         assertThrows(InvalidArgumentException.class, addNullBatch::run);
+        // Then
         assertThrows(InvalidArgumentException.class, addEmptyBatch::run);
         verifyNoInteractions(repairOrderRepository, carRepository, mechanicRepository);
     }
@@ -308,6 +308,7 @@ class RepairOrderServiceTest {
     @DisplayName("Rejects null order identifiers before repository access")
     void rejectsNullOrderIdentifiers(String operation) {
         // When
+        // Given
         InvalidArgumentException exception = assertThrows(
                 InvalidArgumentException.class,
                 () -> performWithNullOrderIdentifier(operation));
@@ -320,10 +321,13 @@ class RepairOrderServiceTest {
     @Test
     @DisplayName("Rejects a null VIN before repository access")
     void rejectsNullVinBeforeRepositoryAccess() {
+        // When
+        // Given
         InvalidArgumentException exception = assertThrows(
                 InvalidArgumentException.class,
                 () -> service.createOrder(ORDER_ID, null));
 
+        // Then
         assertEquals(ServiceMessages.SERVICE_IDENTIFIER_REQUIRED, exception.getMessage());
         verifyNoInteractions(repairOrderRepository, carRepository, mechanicRepository);
     }
@@ -331,10 +335,13 @@ class RepairOrderServiceTest {
     @Test
     @DisplayName("Rejects a null mechanic identifier before repository access")
     void rejectsNullMechanicIdentifierBeforeRepositoryAccess() {
+        // When
+        // Given
         InvalidArgumentException exception = assertThrows(
                 InvalidArgumentException.class,
                 () -> service.assignMechanic(ORDER_ID, null));
 
+        // Then
         assertEquals(ServiceMessages.SERVICE_IDENTIFIER_REQUIRED, exception.getMessage());
         verifyNoInteractions(repairOrderRepository, carRepository, mechanicRepository);
     }
@@ -342,10 +349,13 @@ class RepairOrderServiceTest {
     @Test
     @DisplayName("Rejects a null priority before repository access")
     void rejectsNullPriorityBeforeRepositoryAccess() {
+        // When
+        // Given
         InvalidArgumentException exception = assertThrows(
                 InvalidArgumentException.class,
                 () -> service.changePriority(ORDER_ID, null));
 
+        // Then
         assertEquals(ServiceMessages.SERVICE_PRIORITY_REQUIRED, exception.getMessage());
         verifyNoInteractions(repairOrderRepository, carRepository, mechanicRepository);
     }
@@ -353,10 +363,13 @@ class RepairOrderServiceTest {
     @Test
     @DisplayName("Rejects a null status before repository access")
     void rejectsNullStatusBeforeRepositoryAccess() {
+        // When
+        // Given
         InvalidArgumentException exception = assertThrows(
                 InvalidArgumentException.class,
                 () -> service.findByStatus(null));
 
+        // Then
         assertEquals(ServiceMessages.SERVICE_STATUS_REQUIRED, exception.getMessage());
         verifyNoInteractions(repairOrderRepository, carRepository, mechanicRepository);
     }
@@ -364,10 +377,13 @@ class RepairOrderServiceTest {
     @Test
     @DisplayName("Rejects null work before repository access")
     void rejectsNullWorkBeforeRepositoryAccess() {
+        // When
+        // Given
         InvalidArgumentException exception = assertThrows(
                 InvalidArgumentException.class,
                 () -> service.addWork(ORDER_ID, null));
 
+        // Then
         assertEquals(ServiceMessages.ENTITY_REQUIRED, exception.getMessage());
         verifyNoInteractions(repairOrderRepository, carRepository, mechanicRepository);
     }
@@ -379,8 +395,8 @@ class RepairOrderServiceTest {
         stubExistingOrder();
         Runnable createDuplicate = () -> service.createOrder(ORDER_ID, VIN);
 
-        // When
         EntityAlreadyExistsException exception =
+        // When
                 assertThrows(EntityAlreadyExistsException.class, createDuplicate::run);
 
         // Then
@@ -393,8 +409,11 @@ class RepairOrderServiceTest {
     @Test
     @DisplayName("Finds an order by identifier")
     void findsOrder() {
+        // Given
         stubExistingOrder();
 
+        // When
+        // Then
         assertEquals(Optional.of(order), service.findOrder(ORDER_ID));
         verify(repairOrderRepository).findById(ORDER_ID);
     }
@@ -402,22 +421,28 @@ class RepairOrderServiceTest {
     @Test
     @DisplayName("Returns empty when an order is missing")
     void returnsEmptyForMissingOrder() {
+        // Given
         when(repairOrderRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
 
+        // When
+        // Then
         assertEquals(Optional.empty(), service.findOrder(ORDER_ID));
     }
 
     @Test
     @DisplayName("Gets an order or throws when missing")
     void getsOrderFoundAndNotFound() {
+        // Given
         when(repairOrderRepository.findById(ORDER_ID))
                 .thenReturn(Optional.of(order))
                 .thenReturn(Optional.empty());
 
         assertSame(order, service.getOrder(ORDER_ID));
         EntityNotFoundException exception =
+        // When
                 assertThrows(EntityNotFoundException.class,
                         () -> service.getOrder(ORDER_ID));
+        // Then
         assertEquals(
                 String.format(ServiceMessages.REPAIR_ORDER_NOT_FOUND, ORDER_ID),
                 exception.getMessage());
@@ -431,8 +456,8 @@ class RepairOrderServiceTest {
         when(carRepository.findByVin(VIN)).thenReturn(Optional.empty());
         Runnable createOrder = () -> service.createOrder(ORDER_ID, VIN);
 
-        // When
         EntityNotFoundException exception =
+        // When
                 assertThrows(EntityNotFoundException.class, createOrder::run);
 
         // Then
@@ -488,9 +513,9 @@ class RepairOrderServiceTest {
         order.diagnose();
         order.approve();
 
-        // When
         Runnable startOrder = () -> service.startProgress(ORDER_ID);
 
+        // When
         // Then
         assertThrows(InvalidStateTransitionException.class, startOrder::run);
     }
@@ -501,8 +526,8 @@ class RepairOrderServiceTest {
         // Given
         when(repairOrderRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
 
-        // When
         Runnable diagnoseMissing = () -> service.diagnose(ORDER_ID);
+        // When
         assertThrows(EntityNotFoundException.class, diagnoseMissing::run);
 
         // Then
@@ -531,11 +556,11 @@ class RepairOrderServiceTest {
         stubExistingOrder();
         when(mechanicRepository.findById(MECHANIC_ID)).thenReturn(Optional.empty());
 
-        // When
         Runnable assignUnknownMechanic = () -> service.assignMechanic(ORDER_ID, MECHANIC_ID);
 
-        // Then
+        // When
         assertThrows(EntityNotFoundException.class, assignUnknownMechanic::run);
+        // Then
         verify(repairOrderRepository, never()).save(any());
     }
 
@@ -639,14 +664,17 @@ class RepairOrderServiceTest {
     @Test
     @DisplayName("Calculates both prices from one order lookup")
     void calculatesBothPricesFromOneOrderLookup() {
+        // Given
         stubExistingOrder();
         BigDecimal basePrice = new BigDecimal("15.00");
         BigDecimal finalPrice = new BigDecimal("18.00");
         when(pricingPolicy.calculateBasePrice(order)).thenReturn(basePrice);
         when(pricingPolicy.calculateFinalPrice(order)).thenReturn(finalPrice);
 
+        // When
         PriceQuote result = service.calculatePrices(ORDER_ID);
 
+        // Then
         assertEquals(basePrice, result.basePrice());
         assertEquals(finalPrice, result.finalPrice());
         verify(repairOrderRepository).findById(ORDER_ID);

@@ -32,6 +32,9 @@ class DtoValidationTest {
     @ParameterizedTest
     @MethodSource("invalidCustomers")
     void rejectsInvalidCustomers(CreateCustomerRequest request) {
+        // When
+        // Then
+        // Given
         assertFalse(validator.validate(request).isEmpty());
     }
 
@@ -47,6 +50,9 @@ class DtoValidationTest {
     @ParameterizedTest
     @MethodSource("invalidCars")
     void rejectsInvalidCars(CreateCarRequest request) {
+        // When
+        // Then
+        // Given
         assertFalse(validator.validate(request).isEmpty());
     }
 
@@ -63,6 +69,9 @@ class DtoValidationTest {
 
     @Test
     void rejectsInvalidMechanicAndPriority() {
+        // When
+        // Then
+        // Given
         assertFalse(validator.validate(new CreateMechanicRequest("", null)).isEmpty());
         assertFalse(validator.validate(new AssignMechanicRequest(null)).isEmpty());
         assertFalse(validator.validate(new ChangePriorityRequest(null)).isEmpty());
@@ -72,6 +81,9 @@ class DtoValidationTest {
     @ParameterizedTest
     @MethodSource("invalidWorks")
     void rejectsInvalidWorks(AddWorkRequest request) {
+        // When
+        // Then
+        // Given
         assertFalse(validator.validate(request).isEmpty());
     }
 
@@ -89,6 +101,9 @@ class DtoValidationTest {
 
     @Test
     void rejectsEmptyBatchAndAcceptsValidBatch() {
+        // When
+        // Then
+        // Given
         assertFalse(validator.validate(new AddWorksRequest(List.of())).isEmpty());
 
         AddWorkRequest work = new AddWorkRequest(
@@ -103,6 +118,9 @@ class DtoValidationTest {
 
     @Test
     void constantsAreSane() {
+        // When
+        // Then
+        // Given
         assertTrue(ApiMessages.MIN_CAR_YEAR < ApiMessages.MAX_CAR_YEAR);
         assertTrue(validator.validate(new ChangePriorityRequest(OrderPriority.NORMAL)).isEmpty());
     }

@@ -32,6 +32,7 @@ class RestApiE2EIT {
 
     @Test
     void fullLifecycleThroughHttp() {
+        // Given
         String suffix = UUID.randomUUID().toString();
         String vin = "E2E-" + suffix;
         UUID customerId = createCustomer(suffix);
@@ -50,6 +51,7 @@ class RestApiE2EIT {
         normal = complete(normal.id());
 
         assertEqualsBigDecimal("390.00",
+        // When
                 restTestClient.get().uri("/api/orders/{id}/price", normal.id())
                         .exchange()
                         .expectStatus().isOk()
@@ -61,6 +63,7 @@ class RestApiE2EIT {
                 .expectStatus().isOk()
                 .expectBody(OrderResponse.class)
                 .value(order -> {
+        // Then
                     assertThat(order.status()).isEqualTo(OrderStatus.COMPLETED);
                     assertThat(order.completedAt()).isNotNull();
                 });
@@ -81,6 +84,7 @@ class RestApiE2EIT {
 
     @Test
     void busyMechanicAndRejectedTransitionsReturnProblemDetails() {
+        // Given
         String suffix = UUID.randomUUID().toString();
         String vin = "E2E-" + suffix;
         UUID customerId = createCustomer(suffix);
@@ -97,6 +101,7 @@ class RestApiE2EIT {
         OrderResponse second = createOrder(vin);
         addBatchWork(second.id());
         assertConflictProblemDetail(
+        // When
                 restTestClient.put().uri("/api/orders/{id}/mechanic", second.id())
                         .body(Map.of("mechanicId", mechanicId))
                         .exchange()
@@ -107,6 +112,7 @@ class RestApiE2EIT {
                 .exchange().expectStatus().isOk()
                 .expectBody(OrderResponse.class)
                 .value(order -> {
+        // Then
                     assertThat(order.mechanicId()).isEqualTo(mechanicId);
                     assertThat(order.status()).isEqualTo(OrderStatus.IN_PROGRESS);
                 });
@@ -141,6 +147,7 @@ class RestApiE2EIT {
 
     @Test
     void cancelTransitionThroughHttp() {
+        // Given
         String suffix = UUID.randomUUID().toString();
         String vin = "E2E-" + suffix;
         UUID customerId = createCustomer(suffix);
@@ -148,10 +155,12 @@ class RestApiE2EIT {
         OrderResponse order = createOrder(vin);
         addSingleWork(order.id());
 
+        // When
         restTestClient.post().uri("/api/orders/{id}/cancel", order.id())
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody(OrderResponse.class)
+        // Then
                 .value(response -> assertThat(response.status()).isEqualTo(OrderStatus.CANCELLED));
 
         assertConflictProblemDetail(
@@ -172,6 +181,7 @@ class RestApiE2EIT {
 
     @Test
     void batchWithIncompatibleWorkSavesNothing() {
+        // Given
         String suffix = UUID.randomUUID().toString();
         String vin = "E2E-" + suffix;
         UUID customerId = createCustomer(suffix);
@@ -183,6 +193,7 @@ class RestApiE2EIT {
         approve(order.id());
         assignMechanic(order.id(), mechanicId);
 
+        // When
         restTestClient.post().uri("/api/orders/{id}/works/batch", order.id())
                 .body(Map.of("works", List.of(
                         Map.of(
@@ -202,17 +213,20 @@ class RestApiE2EIT {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody(OrderResponse.class)
+        // Then
                 .value(response -> assertThat(response.works()).hasSize(1));
     }
 
     @Test
     void validationErrorsListInvalidFields() {
+        // Given
         String suffix = UUID.randomUUID().toString();
         String vin = "E2E-" + suffix;
         UUID customerId = createCustomer(suffix);
         createCar(vin, customerId);
         OrderResponse order = createOrder(vin);
 
+        // When
         Map<String, Object> body = restTestClient.post()
                 .uri("/api/orders/{id}/works", order.id())
                 .body(Map.of(
@@ -226,6 +240,7 @@ class RestApiE2EIT {
                 .returnResult()
                 .getResponseBody();
 
+        // Then
         assertThat(body.get("errors")).isInstanceOf(List.class);
         List<?> errors = (List<?>) body.get("errors");
         assertThat(errors).anySatisfy(error ->
@@ -236,11 +251,13 @@ class RestApiE2EIT {
 
     @Test
     void validationDuplicateUnknownAndCompletedModification() {
+        // Given
         String suffix = UUID.randomUUID().toString();
         String vin = "E2E-" + suffix;
         UUID customerId = createCustomer(suffix);
         createCar(vin, customerId);
 
+        // When
         restTestClient.post().uri("/api/customers")
                 .body(Map.of("fullName", "", "phoneNumber", ""))
                 .exchange()
@@ -290,6 +307,7 @@ class RestApiE2EIT {
                 .exchange()
                 .expectStatus().isEqualTo(409);
 
+        // Then
         assertProblemSafe(restTestClient.get().uri("/api/orders/{id}",
                         "00000000-0000-0000-0000-000000000000")
                 .exchange().expectStatus().isNotFound());
@@ -297,6 +315,7 @@ class RestApiE2EIT {
 
     @Test
     void paginationBoundariesAndFilter() {
+        // Given
         String suffix = UUID.randomUUID().toString();
         String vin = "E2E-" + suffix;
         UUID customerId = createCustomer(suffix);
@@ -305,6 +324,8 @@ class RestApiE2EIT {
             createOrder(vin);
         }
 
+        // When
+        // Then
         assertPage(getOrderPage("/api/orders?status=CREATED&page=0&size=1&sort=id,asc"), 1);
         assertPage(getOrderPage("/api/orders?status=CREATED&page=0&size=50&sort=id,asc"), 50);
         assertPage(getOrderPage("/api/orders?status=CREATED&page=0&size=51&sort=id,asc"), 50);
@@ -325,6 +346,9 @@ class RestApiE2EIT {
 
     @Test
     void invalidOrderPageFiltersAndSortsReturn400ProblemDetails() {
+        // When
+        // Then
+        // Given
         restTestClient.get().uri("/api/orders?page=-1")
                 .exchange().expectStatus().isBadRequest()
                 .expectBody().jsonPath("$.status").isEqualTo(400);

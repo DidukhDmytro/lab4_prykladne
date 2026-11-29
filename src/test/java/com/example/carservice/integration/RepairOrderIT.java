@@ -135,10 +135,11 @@ class RepairOrderIT extends IntegrationTest {
                     .calculateFinalPrice(any(RepairOrder.class));
         }
 
-        // When / Then
         if (leaveWorkUnfinished) {
+        // When
             assertThrows(InvalidStateTransitionException.class, () -> repairOrderService.complete(ORDER_ID));
         } else {
+        // Then
             assertThrows(PricingException.class, () -> repairOrderService.complete(ORDER_ID));
         }
         RepairOrder persistedOrder = repairOrderService.findOrder(ORDER_ID).orElseThrow();
@@ -157,11 +158,11 @@ class RepairOrderIT extends IntegrationTest {
                 createWork(GENERAL_DESCRIPTION, GENERAL_SPECIALIZATION, SECOND_PARTS, SECOND_LABOR),
                 createWork("Brake work", BRAKE_SPECIALIZATION, ONE_COST, ZERO_COST));
 
-        // When
         Runnable addBatch = () -> repairOrderService.addWorks(ORDER_ID, works);
 
-        // Then
+        // When
         assertThrows(MechanicNotCompatibleException.class, addBatch::run);
+        // Then
         assertEquals(
                 EXPECTED_WORK_COUNT,
                 repairOrderService.findOrder(ORDER_ID).orElseThrow().getWorks().size());
@@ -175,7 +176,8 @@ class RepairOrderIT extends IntegrationTest {
         registrationService.registerCar(new Car(CAR_VIN, "Make", "Model", CAR_YEAR, owner));
         Car duplicate = new Car(CAR_VIN, "Other", "Model", CAR_YEAR, owner);
 
-        // When / Then
+        // When
+        // Then
         assertThrows(EntityAlreadyExistsException.class, () -> registrationService.registerCar(duplicate));
     }
 

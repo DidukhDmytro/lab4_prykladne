@@ -22,10 +22,13 @@ import org.springframework.data.domain.PageRequest;
 class ApiMapperTest {
     @Test
     void mapsCustomersCarsAndMechanics() {
+        // Given
         Customer customer = new Customer(UUID.randomUUID(), "Customer", "555");
         Car car = new Car("VIN", "Make", "Model", 2020, customer);
         Mechanic mechanic = new Mechanic(UUID.randomUUID(), "Mechanic", MechanicSpecialization.GENERAL);
 
+        // When
+        // Then
         assertEquals(customer.getId(), new CustomerMapper().toResponse(customer).id());
         assertEquals(customer.getId(), new CarMapper().toResponse(car).ownerId());
         assertEquals(mechanic.getId(), new MechanicMapper().toResponse(mechanic).id());
@@ -33,11 +36,14 @@ class ApiMapperTest {
 
     @Test
     void mapsOrderAndPresentWithoutLazyIds() {
+        // Given
         Customer customer = new Customer(UUID.randomUUID(), "Customer", "555");
         Car car = new Car("VIN", "Make", "Model", 2020, customer);
         RepairOrder order = new RepairOrder(UUID.randomUUID(), car);
 
         OrderResponse response = new OrderMapper().toResponse(order);
+        // When
+        // Then
         assertEquals(order.getId(), response.id());
         assertEquals("VIN", response.vin());
         assertNull(response.mechanicId());
@@ -48,6 +54,7 @@ class ApiMapperTest {
 
     @Test
     void mapsSpringPage() {
+        // Given
         Page<String> page = new PageImpl<>(
                 java.util.List.of("one"),
                 PageRequest.of(0, 20),
@@ -55,6 +62,8 @@ class ApiMapperTest {
         PageResponse<String> response = new PageMapper()
                 .toResponse(page, value -> value);
 
+        // When
+        // Then
         assertEquals(1, response.content().size());
         assertEquals(0, response.page());
         assertEquals(20, response.size());

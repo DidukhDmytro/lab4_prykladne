@@ -53,9 +53,9 @@ class PricingRuleTest {
                 List.of(new PercentageDiscountRule(new BigDecimal(percent))),
                 BigDecimal.ZERO);
 
-        // When
         BigDecimal price = calculator.calculateFinalPrice(order);
 
+        // When
         // Then
         assertEquals(new BigDecimal(expected), price);
     }
@@ -67,9 +67,9 @@ class PricingRuleTest {
         // Given
         BigDecimal value = new BigDecimal(percent);
 
-        // When
         Runnable constructRule = () -> new PercentageDiscountRule(value);
 
+        // When
         // Then
         assertThrows(PricingException.class, constructRule::run);
     }
@@ -83,9 +83,9 @@ class PricingRuleTest {
                 List.of(new FixedDiscountRule(new BigDecimal(amount))),
                 BigDecimal.ZERO);
 
-        // When
         BigDecimal price = calculator.calculateFinalPrice(order);
 
+        // When
         // Then
         assertEquals(new BigDecimal(expected), price);
     }
@@ -96,9 +96,9 @@ class PricingRuleTest {
         // Given
         BigDecimal amount = new BigDecimal("-0.01");
 
-        // When
         Runnable constructRule = () -> new FixedDiscountRule(amount);
 
+        // When
         // Then
         assertThrows(PricingException.class, constructRule::run);
     }
@@ -115,9 +115,9 @@ class PricingRuleTest {
                         new FixedDiscountRule(new BigDecimal("5"))),
                 BigDecimal.ZERO);
 
-        // When
         BigDecimal price = calculator.calculateFinalPrice(order);
 
+        // When
         // Then
         assertEquals(new BigDecimal("139.00"), price);
     }
@@ -132,7 +132,6 @@ class PricingRuleTest {
         BigDecimal percent = new BigDecimal("10");
         order.changePriority(OrderPriority.URGENT);
 
-        // When
         BigDecimal surchargeThenDiscount = base.add(surcharge)
                 .multiply(new BigDecimal("100").subtract(percent))
                 .divide(new BigDecimal("100"));
@@ -141,6 +140,7 @@ class PricingRuleTest {
                 .divide(new BigDecimal("100"))
                 .add(surcharge);
 
+        // When
         // Then
         assertEquals(0, new BigDecimal("144.00").compareTo(surchargeThenDiscount));
         assertEquals(0, new BigDecimal("145.00").compareTo(discountThenSurcharge));
@@ -184,8 +184,8 @@ class PricingRuleTest {
         Runnable constructRule = () ->
                 new OldCarDiscountRule(invalidYear, 10, DISCOUNT_PERCENT);
 
-        // When
         PricingException exception =
+        // When
                 assertThrows(PricingException.class, constructRule::run);
 
         // Then
@@ -199,8 +199,8 @@ class PricingRuleTest {
         Runnable constructRule = () ->
                 new OldCarDiscountRule(2031, -1, DISCOUNT_PERCENT);
 
-        // When
         PricingException exception =
+        // When
                 assertThrows(PricingException.class, constructRule::run);
 
         // Then
@@ -219,7 +219,6 @@ class PricingRuleTest {
         OldCarDiscountRule rule =
                 new OldCarDiscountRule(injectedYear, ageLimit, DISCOUNT_PERCENT);
 
-        // When
         PricingContext context = new PricingContext(
                 order.calculateLaborTotal(),
                 order.calculatePartsTotal(),
@@ -227,6 +226,7 @@ class PricingRuleTest {
                 order.getCar().getYear());
         BigDecimal result = rule.apply(context, order.calculateBaseTotal());
 
+        // When
         // Then
         assertEquals(new BigDecimal(expected), result);
     }
@@ -240,9 +240,9 @@ class PricingRuleTest {
         PriceCalculator calculator = new PriceCalculator(rules, BigDecimal.ZERO);
         rules.clear();
 
-        // When
         BigDecimal price = calculator.calculateFinalPrice(order);
 
+        // When
         // Then
         assertEquals(new BigDecimal("145.00"), price);
     }

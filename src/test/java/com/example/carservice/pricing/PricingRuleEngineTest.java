@@ -39,9 +39,9 @@ class PricingRuleEngineTest {
                 List.of(new PercentageDiscountRule(STANDALONE_DISCOUNT_PERCENT)),
                 BigDecimal.ZERO);
 
-        // When
         BigDecimal result = engine.calculateFinalPrice(standaloneContext);
 
+        // When
         // Then
         assertEquals(STANDALONE_EXPECTED_PRICE, result);
     }
@@ -52,12 +52,12 @@ class PricingRuleEngineTest {
         // Given
         PricingRuleEngine engine = new PricingRuleEngine(List.of(), BigDecimal.ZERO);
 
-        // When
         Runnable calculate = () -> engine.calculateFinalPrice(null);
 
-        // Then
         PricingException exception =
+        // When
                 assertThrows(PricingException.class, calculate::run);
+        // Then
         assertEquals(PricingMessages.PRICING_CONTEXT_REQUIRED, exception.getMessage());
     }
 
@@ -67,12 +67,12 @@ class PricingRuleEngineTest {
         // Given
         List<PricingRule> rules = null;
 
-        // When
         Runnable createEngine = () -> new PricingRuleEngine(rules, BigDecimal.ZERO);
 
-        // Then
         PricingException exception =
+        // When
                 assertThrows(PricingException.class, createEngine::run);
+        // Then
         assertEquals(PricingMessages.PRICING_RULES_REQUIRED, exception.getMessage());
     }
 
@@ -83,12 +83,12 @@ class PricingRuleEngineTest {
         List<PricingRule> rules = new ArrayList<>();
         rules.add(null);
 
-        // When
         Runnable createEngine = () -> new PricingRuleEngine(rules, BigDecimal.ZERO);
 
-        // Then
         PricingException exception =
+        // When
                 assertThrows(PricingException.class, createEngine::run);
+        // Then
         assertEquals(PricingMessages.PRICING_RULE_REQUIRED, exception.getMessage());
     }
 
@@ -98,12 +98,12 @@ class PricingRuleEngineTest {
         // Given
         BigDecimal minimumPrice = new BigDecimal("-0.01");
 
-        // When
         Runnable createEngine = () -> new PricingRuleEngine(List.of(), minimumPrice);
 
-        // Then
         PricingException exception =
+        // When
                 assertThrows(PricingException.class, createEngine::run);
+        // Then
         assertEquals(PricingMessages.NEGATIVE_MINIMUM_PRICE, exception.getMessage());
     }
 
@@ -113,12 +113,12 @@ class PricingRuleEngineTest {
         // Given
         BigDecimal minimumPrice = null;
 
-        // When
         Runnable createEngine = () -> new PricingRuleEngine(List.of(), minimumPrice);
 
-        // Then
         PricingException exception =
+        // When
                 assertThrows(PricingException.class, createEngine::run);
+        // Then
         assertEquals(PricingMessages.MINIMUM_PRICE_REQUIRED, exception.getMessage());
     }
 
@@ -129,60 +129,64 @@ class PricingRuleEngineTest {
         PricingRuleEngine engine =
                 new PricingRuleEngine(List.of(new NullResultRule()), BigDecimal.ZERO);
 
-        // When
         Runnable calculate = () -> engine.calculateFinalPrice(context);
 
-        // Then
         PricingException exception =
+        // When
                 assertThrows(PricingException.class, calculate::run);
+        // Then
         assertEquals(PricingMessages.PRICING_RULE_RESULT_REQUIRED, exception.getMessage());
     }
 
     @Test
     @DisplayName("Rejects a null labor total in a pricing context")
     void rejectsNullLaborTotal() {
-        // When
+        // Given
         Runnable createContext = () ->
                 new PricingContext(null, BigDecimal.ZERO, false, SAMPLE_CAR_YEAR);
 
-        // Then
+        // When
         PricingException exception = assertThrows(PricingException.class, createContext::run);
+        // Then
         assertEquals(PricingMessages.LABOR_TOTAL_REQUIRED, exception.getMessage());
     }
 
     @Test
     @DisplayName("Rejects a null parts total in a pricing context")
     void rejectsNullPartsTotal() {
-        // When
+        // Given
         Runnable createContext = () ->
                 new PricingContext(BigDecimal.ZERO, null, false, SAMPLE_CAR_YEAR);
 
-        // Then
+        // When
         PricingException exception = assertThrows(PricingException.class, createContext::run);
+        // Then
         assertEquals(PricingMessages.PARTS_TOTAL_REQUIRED, exception.getMessage());
     }
 
     @Test
     @DisplayName("Rejects a negative labor total in a pricing context")
     void rejectsNegativeLaborTotal() {
-        // When
+        // Given
         Runnable createContext = () ->
                 new PricingContext(NEGATIVE_TOTAL, BigDecimal.ZERO, false, SAMPLE_CAR_YEAR);
 
-        // Then
+        // When
         PricingException exception = assertThrows(PricingException.class, createContext::run);
+        // Then
         assertEquals(PricingMessages.NEGATIVE_LABOR_TOTAL, exception.getMessage());
     }
 
     @Test
     @DisplayName("Rejects a negative parts total in a pricing context")
     void rejectsNegativePartsTotal() {
-        // When
+        // Given
         Runnable createContext = () ->
                 new PricingContext(BigDecimal.ZERO, NEGATIVE_TOTAL, false, SAMPLE_CAR_YEAR);
 
-        // Then
+        // When
         PricingException exception = assertThrows(PricingException.class, createContext::run);
+        // Then
         assertEquals(PricingMessages.NEGATIVE_PARTS_TOTAL, exception.getMessage());
     }
 
@@ -194,10 +198,10 @@ class PricingRuleEngineTest {
                 List.of(new PercentageDiscountRule(new BigDecimal("10"))),
                 BigDecimal.ZERO);
 
-        // When
         BigDecimal firstResult = engine.calculateFinalPrice(context);
         BigDecimal secondResult = engine.calculateFinalPrice(context);
 
+        // When
         // Then
         assertEquals(firstResult, secondResult);
     }
@@ -214,9 +218,9 @@ class PricingRuleEngineTest {
         PricingRuleEngine engine = new PricingRuleEngine(rules, BigDecimal.ZERO);
         rules.clear();
 
-        // When
         BigDecimal result = engine.calculateFinalPrice(context);
 
+        // When
         // Then
         assertEquals(new BigDecimal("151.00"), result);
         assertTrue(rules.isEmpty());
@@ -236,9 +240,9 @@ class PricingRuleEngineTest {
                         new MultiplyAmountRule(new BigDecimal("2"))),
                 BigDecimal.ZERO);
 
-        // When
         BigDecimal result = engine.calculateFinalPrice(context);
 
+        // When
         // Then
         assertEquals(new BigDecimal("2.01"), result);
     }
@@ -251,9 +255,9 @@ class PricingRuleEngineTest {
         PricingRuleEngine engine =
                 new PricingRuleEngine(List.of(new ExactAmountRule(new BigDecimal("-5.00"))), minimumPrice);
 
-        // When
         BigDecimal result = engine.calculateFinalPrice(context);
 
+        // When
         // Then
         assertEquals(minimumPrice, result);
     }
@@ -273,10 +277,10 @@ class PricingRuleEngineTest {
                         new FixedDiscountRule(new BigDecimal("20"))),
                 BigDecimal.ZERO);
 
-        // When
         BigDecimal firstResult = fixedThenPercent.calculateFinalPrice(context);
         BigDecimal secondResult = percentThenFixed.calculateFinalPrice(context);
 
+        // When
         // Then
         assertEquals(new BigDecimal("117.00"), firstResult);
         assertEquals(new BigDecimal("115.00"), secondResult);
@@ -297,10 +301,10 @@ class PricingRuleEngineTest {
                         new PercentageDiscountRule(new BigDecimal("10"))),
                 BigDecimal.ZERO);
 
-        // When
         BigDecimal firstResult = firstOrder.calculateFinalPrice(context);
         BigDecimal secondResult = reverseOrder.calculateFinalPrice(context);
 
+        // When
         // Then
         assertEquals(new BigDecimal("108.00"), firstResult);
         assertEquals(firstResult, secondResult);
