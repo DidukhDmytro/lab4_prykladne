@@ -30,7 +30,6 @@ import com.example.carservice.exception.InvalidArgumentException;
 import com.example.carservice.exception.InvalidStateTransitionException;
 import com.example.carservice.service.RegistrationService;
 import com.example.carservice.service.RepairOrderService;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -95,7 +94,8 @@ class RestControllerTest {
 
         verify(registrationService).registerCustomer(any(Customer.class));
 
-        when(registrationService.findCustomer(id)).thenReturn(Optional.empty());
+        when(registrationService.getCustomer(id))
+                .thenThrow(new EntityNotFoundException("Customer not found"));
         customerMvc.perform(get(ApiPaths.CUSTOMER_BY_ID, id))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value(ApiMessages.NOT_FOUND_TITLE));
@@ -112,12 +112,12 @@ class RestControllerTest {
     }
 
     @Test
-    void carCreateReturns201AndVerifyOwnerLookup() throws Exception {
+    void carCreateReturns201AndVerifyServiceRegistration() throws Exception {
         UUID ownerId = UUID.randomUUID();
         Customer owner = new Customer(ownerId, "Owner", "555");
         Car car = new Car("VIN-REST", "Make", "Model", 2020, owner);
-        when(registrationService.findCustomer(ownerId)).thenReturn(Optional.of(owner));
-        when(registrationService.registerCar(any(Car.class))).thenReturn(car);
+        when(registrationService.registerCar(
+                "VIN-REST", "Make", "Model", 2020, ownerId)).thenReturn(car);
 
         carMvc.perform(post(ApiPaths.CARS)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -127,8 +127,8 @@ class RestControllerTest {
                 .andExpect(header().string("Location", ApiPaths.CARS + "/VIN-REST"))
                 .andExpect(jsonPath("$.ownerId").value(ownerId.toString()));
 
-        verify(registrationService).findCustomer(ownerId);
-        verify(registrationService).registerCar(any(Car.class));
+        verify(registrationService).registerCar(
+                "VIN-REST", "Make", "Model", 2020, ownerId);
     }
 
     @Test
@@ -136,7 +136,7 @@ class RestControllerTest {
         UUID mechanicId = UUID.randomUUID();
         Mechanic mechanic = new Mechanic(mechanicId, "Mechanic", MechanicSpecialization.GENERAL);
         when(registrationService.registerMechanic(any(Mechanic.class))).thenReturn(mechanic);
-        when(registrationService.findMechanic(mechanicId)).thenReturn(Optional.of(mechanic));
+        when(registrationService.getMechanic(mechanicId)).thenReturn(mechanic);
 
         mechanicMvc.perform(post(ApiPaths.MECHANICS)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -175,7 +175,8 @@ class RestControllerTest {
     @Test
     void orderNotFoundAndConflictAreMapped() throws Exception {
         UUID orderId = UUID.randomUUID();
-        when(repairOrderService.findOrder(orderId)).thenReturn(Optional.empty());
+        when(repairOrderService.getOrder(orderId))
+                .thenThrow(new EntityNotFoundException("Order not found"));
         orderMvc.perform(get(ApiPaths.ORDER_BY_ID, orderId))
                 .andExpect(status().isNotFound());
 
@@ -205,9 +206,8 @@ class RestControllerTest {
     @Test
     void duplicateCreateIs409() throws Exception {
         UUID ownerId = UUID.randomUUID();
-        Customer owner = new Customer(ownerId, "Owner", "555");
-        when(registrationService.findCustomer(ownerId)).thenReturn(Optional.of(owner));
-        when(registrationService.registerCar(any(Car.class)))
+        when(registrationService.registerCar(
+                "DUP", "Make", "Model", 2020, ownerId))
                 .thenThrow(new EntityAlreadyExistsException("Duplicate VIN"));
 
         carMvc.perform(post(ApiPaths.CARS)

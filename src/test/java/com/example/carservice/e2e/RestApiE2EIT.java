@@ -96,13 +96,12 @@ class RestApiE2EIT {
 
         OrderResponse second = createOrder(vin);
         addBatchWork(second.id());
-        Map<String, Object> body = problemDetail(
+        assertConflictProblemDetail(
                 restTestClient.put().uri("/api/orders/{id}/mechanic", second.id())
                         .body(Map.of("mechanicId", mechanicId))
                         .exchange()
-                        .expectStatus().isEqualTo(409));
-
-        assertProblemDetail(body);
+                        .expectStatus().isEqualTo(409),
+                "/api/orders/" + second.id() + "/mechanic");
 
         restTestClient.get().uri("/api/orders/{id}", first.id())
                 .exchange().expectStatus().isOk()
@@ -114,23 +113,125 @@ class RestApiE2EIT {
         restTestClient.get().uri("/api/orders/{id}", second.id())
                 .exchange().expectStatus().isOk()
                 .expectBody(OrderResponse.class)
-                .value(order -> assertThat(order.mechanicId()).isNull());
+                .value(order -> {
+                    assertThat(order.status()).isEqualTo(OrderStatus.CREATED);
+                    assertThat(order.mechanicId()).isNull();
+                });
 
         OrderResponse empty = createOrder(vin);
-        problemDetail(restTestClient.post().uri("/api/orders/{id}/approve", empty.id())
-                .exchange().expectStatus().isEqualTo(409));
+        assertConflictProblemDetail(
+                restTestClient.post().uri("/api/orders/{id}/approve", empty.id())
+                        .exchange().expectStatus().isEqualTo(409),
+                "/api/orders/" + empty.id() + "/approve");
 
         UUID noMechanicOrderId = createOrder(vin).id();
         addSingleWork(noMechanicOrderId);
         diagnose(noMechanicOrderId);
         approve(noMechanicOrderId);
-        problemDetail(restTestClient.post().uri("/api/orders/{id}/start", noMechanicOrderId)
-                .exchange().expectStatus().isEqualTo(409));
+        assertConflictProblemDetail(
+                restTestClient.post().uri("/api/orders/{id}/start", noMechanicOrderId)
+                        .exchange().expectStatus().isEqualTo(409),
+                "/api/orders/" + noMechanicOrderId + "/start");
 
         restTestClient.put().uri("/api/orders/{id}/diagnose", empty.id())
                 .exchange().expectStatus().is4xxClientError();
         restTestClient.patch().uri("/api/orders/{id}/approve", empty.id())
                 .exchange().expectStatus().is4xxClientError();
+    }
+
+    @Test
+    void cancelTransitionThroughHttp() {
+        String suffix = UUID.randomUUID().toString();
+        String vin = "E2E-" + suffix;
+        UUID customerId = createCustomer(suffix);
+        createCar(vin, customerId);
+        OrderResponse order = createOrder(vin);
+        addSingleWork(order.id());
+
+        restTestClient.post().uri("/api/orders/{id}/cancel", order.id())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(OrderResponse.class)
+                .value(response -> assertThat(response.status()).isEqualTo(OrderStatus.CANCELLED));
+
+        assertConflictProblemDetail(
+                restTestClient.post().uri("/api/orders/{id}/approve", order.id())
+                        .exchange().expectStatus().isEqualTo(409),
+                "/api/orders/" + order.id() + "/approve");
+        assertConflictProblemDetail(
+                restTestClient.post().uri("/api/orders/{id}/cancel", order.id())
+                        .exchange().expectStatus().isEqualTo(409),
+                "/api/orders/" + order.id() + "/cancel");
+
+        restTestClient.get().uri("/api/orders/{id}", order.id())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(OrderResponse.class)
+                .value(response -> assertThat(response.status()).isEqualTo(OrderStatus.CANCELLED));
+    }
+
+    @Test
+    void batchWithIncompatibleWorkSavesNothing() {
+        String suffix = UUID.randomUUID().toString();
+        String vin = "E2E-" + suffix;
+        UUID customerId = createCustomer(suffix);
+        createCar(vin, customerId);
+        UUID mechanicId = createMechanic("Engine-" + suffix, "ENGINE");
+        OrderResponse order = createOrder(vin);
+        addSingleWork(order.id());
+        diagnose(order.id());
+        approve(order.id());
+        assignMechanic(order.id(), mechanicId);
+
+        restTestClient.post().uri("/api/orders/{id}/works/batch", order.id())
+                .body(Map.of("works", List.of(
+                        Map.of(
+                                "description", "Compatible engine work",
+                                "partsCost", 10.00,
+                                "laborCost", 20.00,
+                                "requiredSpecialization", "ENGINE"),
+                        Map.of(
+                                "description", "Incompatible brake work",
+                                "partsCost", 10.00,
+                                "laborCost", 20.00,
+                                "requiredSpecialization", "BRAKES"))))
+                .exchange()
+                .expectStatus().isEqualTo(409);
+
+        restTestClient.get().uri("/api/orders/{id}", order.id())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(OrderResponse.class)
+                .value(response -> assertThat(response.works()).hasSize(1));
+    }
+
+    @Test
+    void validationErrorsListInvalidFields() {
+        String suffix = UUID.randomUUID().toString();
+        String vin = "E2E-" + suffix;
+        UUID customerId = createCustomer(suffix);
+        createCar(vin, customerId);
+        OrderResponse order = createOrder(vin);
+
+        Map<String, Object> body = restTestClient.post()
+                .uri("/api/orders/{id}/works", order.id())
+                .body(Map.of(
+                        "description", "",
+                        "partsCost", -1.00,
+                        "laborCost", 20.00,
+                        "requiredSpecialization", "ENGINE"))
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(Map.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(body.get("errors")).isInstanceOf(List.class);
+        List<?> errors = (List<?>) body.get("errors");
+        assertThat(errors).anySatisfy(error ->
+                assertThat(((Map<?, ?>) error).get("field")).isEqualTo("description"));
+        assertThat(errors).anySatisfy(error ->
+                assertThat(((Map<?, ?>) error).get("field")).isEqualTo("partsCost"));
     }
 
     @Test
@@ -263,8 +364,12 @@ class RestApiE2EIT {
     }
 
     private UUID createMechanic(String name) {
+        return createMechanic(name, "GENERAL");
+    }
+
+    private UUID createMechanic(String name, String specialization) {
         return UUID.fromString(restTestClient.post().uri("/api/mechanics")
-                .body(Map.of("fullName", name, "specialization", "GENERAL"))
+                .body(Map.of("fullName", name, "specialization", specialization))
                 .exchange()
                 .expectStatus().isCreated()
                 .expectBody(Map.class)
@@ -350,13 +455,21 @@ class RestApiE2EIT {
                 .returnResult().getResponseBody();
     }
 
-    private Map<String, Object> problemDetail(
-            RestTestClient.ResponseSpec response) {
-        return response.expectBody(Map.class).returnResult().getResponseBody();
-    }
+    private void assertConflictProblemDetail(
+            RestTestClient.ResponseSpec response,
+            String expectedInstance) {
+        response.expectHeader().contentType("application/problem+json");
+        Map<String, Object> body =
+                response.expectBody(Map.class).returnResult().getResponseBody();
 
-    private void assertProblemDetail(Map<String, Object> body) {
-        assertThat(body).containsKeys("status", "title", "detail");
+        assertThat(body.get("status")).isEqualTo(409);
+        assertThat(body.get("title")).isEqualTo("Conflict");
+        assertThat(body.get("type"))
+                .isEqualTo("https://api.carservice.example/problems/conflict");
+        assertThat(body.get("instance")).isEqualTo(expectedInstance);
+        assertThat(body.get("detail")).isInstanceOf(String.class)
+                .asString()
+                .isNotBlank();
     }
 
     private void assertProblemSafe(RestTestClient.ResponseSpec response) {

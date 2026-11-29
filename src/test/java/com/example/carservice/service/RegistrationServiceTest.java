@@ -65,6 +65,102 @@ class RegistrationServiceTest {
     }
 
     @Test
+    @DisplayName("Gets a customer or throws when missing")
+    void getsCustomerFoundAndNotFound() {
+        when(customerRepository.findById(CUSTOMER_ID))
+                .thenReturn(Optional.of(customer))
+                .thenReturn(Optional.empty());
+
+        assertSame(customer, service.getCustomer(CUSTOMER_ID));
+        EntityNotFoundException exception =
+                assertThrows(EntityNotFoundException.class,
+                        () -> service.getCustomer(CUSTOMER_ID));
+        assertEquals(
+                String.format(ServiceMessages.CUSTOMER_NOT_FOUND, CUSTOMER_ID),
+                exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Gets a car or throws when missing")
+    void getsCarFoundAndNotFound() {
+        when(carRepository.findByVin(VIN))
+                .thenReturn(Optional.of(car))
+                .thenReturn(Optional.empty());
+
+        assertSame(car, service.getCar(VIN));
+        EntityNotFoundException exception =
+                assertThrows(EntityNotFoundException.class, () -> service.getCar(VIN));
+        assertEquals(
+                String.format(ServiceMessages.CAR_NOT_FOUND, VIN),
+                exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Gets a mechanic or throws when missing")
+    void getsMechanicFoundAndNotFound() {
+        Mechanic mechanic =
+                new Mechanic(MECHANIC_ID, MECHANIC_NAME, MechanicSpecialization.GENERAL);
+        when(mechanicRepository.findById(MECHANIC_ID))
+                .thenReturn(Optional.of(mechanic))
+                .thenReturn(Optional.empty());
+
+        assertSame(mechanic, service.getMechanic(MECHANIC_ID));
+        EntityNotFoundException exception =
+                assertThrows(EntityNotFoundException.class,
+                        () -> service.getMechanic(MECHANIC_ID));
+        assertEquals(
+                String.format(ServiceMessages.MECHANIC_NOT_FOUND, MECHANIC_ID),
+                exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Registers a car from request fields")
+    void registersCarFromRequestFields() {
+        when(customerRepository.findById(CUSTOMER_ID)).thenReturn(Optional.of(customer));
+        when(carRepository.findByVin(VIN)).thenReturn(Optional.empty());
+        when(carRepository.save(any(Car.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Car registered =
+                service.registerCar(VIN, "Test", "Model", 2020, CUSTOMER_ID);
+
+        assertEquals(VIN, registered.getVin());
+        assertSame(customer, registered.getOwner());
+        verify(carRepository).save(registered);
+    }
+
+    @Test
+    @DisplayName("Rejects registering a car with a missing request owner")
+    void rejectsCarWithMissingRequestOwner() {
+        when(customerRepository.findById(CUSTOMER_ID)).thenReturn(Optional.empty());
+
+        EntityNotFoundException exception = assertThrows(
+                EntityNotFoundException.class,
+                () -> service.registerCar(VIN, "Test", "Model", 2020, CUSTOMER_ID));
+
+        assertEquals(
+                String.format(ServiceMessages.CUSTOMER_NOT_FOUND, CUSTOMER_ID),
+                exception.getMessage());
+        verify(carRepository, never()).findByVin(any());
+        verify(carRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Rejects a duplicate VIN in request-based registration")
+    void rejectsDuplicateRequestVin() {
+        when(customerRepository.findById(CUSTOMER_ID)).thenReturn(Optional.of(customer));
+        when(carRepository.findByVin(VIN)).thenReturn(Optional.of(car));
+
+        EntityAlreadyExistsException exception = assertThrows(
+                EntityAlreadyExistsException.class,
+                () -> service.registerCar(VIN, "Test", "Model", 2020, CUSTOMER_ID));
+
+        assertEquals(
+                String.format(ServiceMessages.DUPLICATE_VIN, VIN),
+                exception.getMessage());
+        verify(carRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("Rejects registering a duplicate customer")
     void rejectsDuplicateCustomer() {
         // Given

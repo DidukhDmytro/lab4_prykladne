@@ -4,8 +4,6 @@ import com.example.carservice.api.dto.CreateMechanicRequest;
 import com.example.carservice.api.dto.MechanicResponse;
 import com.example.carservice.api.mapper.MechanicMapper;
 import com.example.carservice.domain.Mechanic;
-import com.example.carservice.exception.EntityNotFoundException;
-import com.example.carservice.exception.ServiceMessages;
 import com.example.carservice.service.RegistrationService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -41,9 +39,7 @@ public class MechanicController {
 
     @GetMapping(ApiPaths.MECHANIC_BY_ID)
     public MechanicResponse getMechanic(@PathVariable UUID id) {
-        Mechanic mechanic = registrationService.findMechanic(id)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        String.format(ServiceMessages.MECHANIC_NOT_FOUND, id)));
+        Mechanic mechanic = registrationService.getMechanic(id);
         return mechanicMapper.toResponse(mechanic);
     }
 }

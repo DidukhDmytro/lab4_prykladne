@@ -17,8 +17,6 @@ import com.example.carservice.domain.enumerate.OrderStatus;
 import com.example.carservice.domain.Present;
 import com.example.carservice.domain.RepairOrder;
 import com.example.carservice.domain.ServiceWork;
-import com.example.carservice.exception.EntityNotFoundException;
-import com.example.carservice.exception.ServiceMessages;
 import com.example.carservice.service.PriceQuote;
 import com.example.carservice.service.RepairOrderService;
 import jakarta.validation.Valid;
@@ -79,9 +77,7 @@ public class OrderController {
 
     @GetMapping(ApiPaths.ORDER_BY_ID)
     public OrderResponse getOrder(@PathVariable UUID id) {
-        RepairOrder order = repairOrderService.findOrder(id)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        String.format(ServiceMessages.REPAIR_ORDER_NOT_FOUND, id)));
+        RepairOrder order = repairOrderService.getOrder(id);
         return orderMapper.toResponse(order);
     }
 

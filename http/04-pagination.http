@@ -10,7 +10,7 @@ GET {{baseUrl}}/api/orders?page=0&size=51&sort=id,desc
 GET {{baseUrl}}/api/orders?page=0&size=50
 
 ###
-# Expected HTTP 400: page size zero is invalid
+# Expected HTTP 200: size 0 falls back to the default page size 20
 GET {{baseUrl}}/api/orders?page=0&size=0
 
 ###

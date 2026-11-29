@@ -89,6 +89,13 @@ public class RepairOrderService {
         return repairOrderRepository.findById(orderId);
     }
 
+    @Transactional(readOnly = true)
+    public RepairOrder getOrder(UUID orderId) {
+        return findOrder(orderId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        String.format(ServiceMessages.REPAIR_ORDER_NOT_FOUND, orderId)));
+    }
+
 
     public RepairOrder addWork(UUID orderId, ServiceWork work) {
         requireIdentifier(orderId);
@@ -220,9 +227,9 @@ public class RepairOrderService {
 
     /**
      * Fetches a page in two steps to avoid in-memory collection pagination. The first query
-     * selects and counts the repair-order IDs using pageable database operations. The second
-     * entity-graph query loads the works and relationships for only those IDs, and the result is
-     * restored to the database page order.
+     * returns and counts a page of repair-order entities using pageable database operations. The
+     * second entity-graph query reloads those entities by ID to fetch works and relationships, and
+     * the result is restored to the original page order.
      */
     @Transactional(readOnly = true)
     public Page<RepairOrder> findOrders(OrderStatus status, Pageable pageable) {

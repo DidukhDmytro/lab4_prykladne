@@ -408,6 +408,22 @@ class RepairOrderServiceTest {
     }
 
     @Test
+    @DisplayName("Gets an order or throws when missing")
+    void getsOrderFoundAndNotFound() {
+        when(repairOrderRepository.findById(ORDER_ID))
+                .thenReturn(Optional.of(order))
+                .thenReturn(Optional.empty());
+
+        assertSame(order, service.getOrder(ORDER_ID));
+        EntityNotFoundException exception =
+                assertThrows(EntityNotFoundException.class,
+                        () -> service.getOrder(ORDER_ID));
+        assertEquals(
+                String.format(ServiceMessages.REPAIR_ORDER_NOT_FOUND, ORDER_ID),
+                exception.getMessage());
+    }
+
+    @Test
     @DisplayName("Fails to create an order for an unknown VIN")
     void createOrderFailsForUnknownVin() {
         // Given

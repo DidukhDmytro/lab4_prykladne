@@ -39,11 +39,6 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
-    /**
-     * Business-rule violations are conflicts because the HTTP request is well-formed and valid,
-     * but the current state of the resource prevents the requested operation. They are not 422
-     * responses because the request syntax and validation constraints are not at fault.
-     */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException exception,
@@ -157,6 +152,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 headers);
     }
 
+    /**
+     * Business-rule violations are conflicts because the HTTP request is well-formed and valid,
+     * but the current state of the resource prevents the requested operation. They are not 422
+     * responses because the request syntax and validation constraints are not at fault.
+     */
     @ExceptionHandler({
             EntityAlreadyExistsException.class,
             InvalidStateTransitionException.class,
@@ -168,13 +168,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleConflict(
             Exception exception,
             WebRequest request) {
-        String detail = exception instanceof EntityAlreadyExistsException
-                || exception instanceof InvalidStateTransitionException
-                || exception instanceof OrderModificationNotAllowedException
-                || exception instanceof MechanicAlreadyAssignedException
-                || exception instanceof MechanicNotCompatibleException
-                ? exception.getMessage()
-                : ApiMessages.CONFLICT_DETAIL;
+        String detail = exception instanceof ObjectOptimisticLockingFailureException
+                ? ApiMessages.CONFLICT_DETAIL
+                : exception.getMessage();
         return problemEntity(
                 HttpStatus.CONFLICT,
                 ApiMessages.CONFLICT_TITLE,

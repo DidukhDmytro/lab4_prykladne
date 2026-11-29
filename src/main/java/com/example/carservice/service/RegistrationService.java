@@ -43,6 +43,27 @@ public class RegistrationService {
         return mechanicRepository.findById(mechanicId);
     }
 
+    @Transactional(readOnly = true)
+    public Customer getCustomer(UUID customerId) {
+        return findCustomer(customerId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        String.format(ServiceMessages.CUSTOMER_NOT_FOUND, customerId)));
+    }
+
+    @Transactional(readOnly = true)
+    public Car getCar(String vin) {
+        return findCar(vin)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        String.format(ServiceMessages.CAR_NOT_FOUND, vin)));
+    }
+
+    @Transactional(readOnly = true)
+    public Mechanic getMechanic(UUID mechanicId) {
+        return findMechanic(mechanicId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        String.format(ServiceMessages.MECHANIC_NOT_FOUND, mechanicId)));
+    }
+
 
     public Customer registerCustomer(Customer customer) {
         if (customer == null) {
@@ -53,6 +74,16 @@ public class RegistrationService {
                     String.format(ServiceMessages.DUPLICATE_ENTITY, customer.getId()));
         }
         return customerRepository.save(customer);
+    }
+
+    public Car registerCar(String vin, String make, String model, int year, UUID ownerId) {
+        Customer owner = getCustomer(ownerId);
+        if (carRepository.findByVin(vin).isPresent()) {
+            throw new EntityAlreadyExistsException(
+                    String.format(ServiceMessages.DUPLICATE_VIN, vin));
+        }
+        Car car = new Car(vin, make, model, year, owner);
+        return carRepository.save(car);
     }
 
     public Car registerCar(Car car) {

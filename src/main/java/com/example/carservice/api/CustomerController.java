@@ -4,8 +4,6 @@ import com.example.carservice.api.dto.CreateCustomerRequest;
 import com.example.carservice.api.dto.CustomerResponse;
 import com.example.carservice.api.mapper.CustomerMapper;
 import com.example.carservice.domain.Customer;
-import com.example.carservice.exception.EntityNotFoundException;
-import com.example.carservice.exception.ServiceMessages;
 import com.example.carservice.service.RegistrationService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -41,9 +39,7 @@ public class CustomerController {
 
     @GetMapping(ApiPaths.CUSTOMER_BY_ID)
     public CustomerResponse getCustomer(@PathVariable UUID id) {
-        Customer customer = registrationService.findCustomer(id)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        String.format(ServiceMessages.CUSTOMER_NOT_FOUND, id)));
+        Customer customer = registrationService.getCustomer(id);
         return customerMapper.toResponse(customer);
     }
 }

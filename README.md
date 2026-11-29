@@ -89,8 +89,9 @@ the requested operation.
 - Multiple sort parameters are supported
 - Invalid page numbers, status values, and sort properties return `400 Bad Request` ProblemDetails
 
-The service paginates repair-order IDs first, then loads the associated works and relationships
-with an entity graph and restores page order. It does not use collection `join fetch` pagination.
+The first query returns a page of repair-order entities; a second entity-graph query reloads them by
+ID to fetch associated works and relationships, preserving the original page order. This avoids
+collection `join fetch` pagination.
 
 ## HTTP request collection
 
@@ -153,8 +154,8 @@ src/
 - **Domain:** entities enforce invariants and state transitions.
 - **Repositories:** Spring Data JPA provides persistence. Car lookup fetches its owner; repair-order
   lookup fetches relationships needed outside a transaction.
-- **Pagination:** the repair-order list is two-step: one database page of IDs, then an entity graph
-  load of those IDs with page-order restoration.
+- **Pagination:** the first database query returns a page of repair-order entities; an entity-graph
+  query reloads those IDs with works and relationships, preserving page order.
 - **Pricing:** `PricingPolicy` is the service-facing abstraction; `PriceCalculator` applies
   ordered pricing rules and returns a rounded final price.
 

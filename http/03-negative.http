@@ -177,8 +177,21 @@ Content-Type: application/json
 }
 
 ###
-# Expected HTTP 409: forbidden transition from CREATED
-POST {{baseUrl}}/api/orders/{{emptyOrderId}}/approve
+# Expected HTTP 201: create a fresh order for forbidden transition test
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "vin": "{{negativeVin}}"
+}
+
+> {%
+  client.global.set("forbiddenTransitionOrderId", response.body.id);
+%}
+
+###
+# Expected HTTP 409: forbidden start transition from CREATED
+POST {{baseUrl}}/api/orders/{{forbiddenTransitionOrderId}}/start
 
 ###
 # Expected HTTP 409: duplicate VIN
@@ -208,8 +221,97 @@ Content-Type: application/json
 GET {{baseUrl}}/api/orders/00000000-0000-0000-0000-000000000000
 
 ###
-# Expected HTTP 409: modify a completed order
-PUT {{baseUrl}}/api/orders/{{orderId}}/priority
+# The negative mechanic is busy, so register a separate mechanic for the completed-order lifecycle
+# Expected HTTP 201: register a mechanic for completed-order scenarios
+POST {{baseUrl}}/api/mechanics
+Content-Type: application/json
+
+{
+  "fullName": "Completed Order Mechanic {{$uuid}}",
+  "specialization": "GENERAL"
+}
+
+> {%
+  client.global.set("completedMechanicId", response.body.id);
+%}
+
+###
+# Expected HTTP 201: create an order for completed-order modification tests
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "vin": "{{negativeVin}}"
+}
+
+> {%
+  client.global.set("completedModificationOrderId", response.body.id);
+%}
+
+###
+# Expected HTTP 201: add work to the completed modification order
+POST {{baseUrl}}/api/orders/{{completedModificationOrderId}}/works
+Content-Type: application/json
+
+{
+  "description": "Completed order modification test",
+  "partsCost": 25.00,
+  "laborCost": 75.00,
+  "requiredSpecialization": "GENERAL"
+}
+
+###
+# Expected HTTP 200: diagnose the completed modification order
+POST {{baseUrl}}/api/orders/{{completedModificationOrderId}}/diagnose
+
+###
+# Expected HTTP 200: approve the completed modification order
+POST {{baseUrl}}/api/orders/{{completedModificationOrderId}}/approve
+
+###
+# Expected HTTP 200: assign the completed modification order mechanic
+PUT {{baseUrl}}/api/orders/{{completedModificationOrderId}}/mechanic
+Content-Type: application/json
+
+{
+  "mechanicId": "{{completedMechanicId}}"
+}
+
+###
+# Expected HTTP 200: start the completed modification order
+POST {{baseUrl}}/api/orders/{{completedModificationOrderId}}/start
+
+###
+# Expected HTTP 200: complete work on the completed modification order
+POST {{baseUrl}}/api/orders/{{completedModificationOrderId}}/works/0/complete
+
+###
+# Expected HTTP 200: complete the modification test order
+POST {{baseUrl}}/api/orders/{{completedModificationOrderId}}/complete
+
+###
+# Expected HTTP 409: cancel a completed order
+POST {{baseUrl}}/api/orders/{{completedModificationOrderId}}/cancel
+
+###
+# Expected HTTP 409: approve a completed order
+POST {{baseUrl}}/api/orders/{{completedModificationOrderId}}/approve
+
+###
+# Expected HTTP 409: add work to a completed order
+POST {{baseUrl}}/api/orders/{{completedModificationOrderId}}/works
+Content-Type: application/json
+
+{
+  "description": "Forbidden completed order work",
+  "partsCost": 10.00,
+  "laborCost": 20.00,
+  "requiredSpecialization": "GENERAL"
+}
+
+###
+# Expected HTTP 409: modify priority on a completed order
+PUT {{baseUrl}}/api/orders/{{completedModificationOrderId}}/priority
 Content-Type: application/json
 
 {
